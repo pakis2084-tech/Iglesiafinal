@@ -1094,7 +1094,7 @@ function requireAuthentication(req, res, next) {
     }
 
     if (!req.path.startsWith('/api/') && req.accepts('html')) {
-        return res.redirect('/admin.html');
+        return res.redirect('/admin');
     }
 
     return sendApiError(res, 401, 'No autorizado. Inicia sesion.');
@@ -1114,7 +1114,7 @@ function requireCuentaActiva(db) {
         }
 
         if (!req.path.startsWith('/api/') && req.accepts('html')) {
-            return res.redirect('/admin.html');
+            return res.redirect('/admin');
         }
 
         return sendApiError(res, 403, 'Tu cuenta esta desactivada.');
@@ -1314,6 +1314,35 @@ function createApp(options = {}) {
             maxAge: 1000 * 60 * 60 * 8
         }
     }));
+
+    // URLs limpias: GET /<pagina>.html -> 301 a /<pagina> (y /index.html -> /),
+    // conservando el query string. Solo para paginas que existen en public/,
+    // mas /panel.html, que se sirve desde privado/ en la ruta /panel.
+    const paginasPublicas = new Set(
+        fs.readdirSync(PUBLIC_DIR)
+            .filter((archivo) => archivo.endsWith('.html'))
+            .map((archivo) => archivo.slice(0, -'.html'.length))
+    );
+    app.use((req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+            return next();
+        }
+
+        const coincidencia = /^\/([A-Za-z0-9_-]+)\.html$/.exec(req.path);
+        if (!coincidencia) {
+            return next();
+        }
+
+        const nombre = coincidencia[1];
+        if (nombre !== 'panel' && !paginasPublicas.has(nombre)) {
+            return next();
+        }
+
+        const inicioQuery = req.originalUrl.indexOf('?');
+        const query = inicioQuery === -1 ? '' : req.originalUrl.slice(inicioQuery);
+        const destino = nombre === 'index' ? '/' : `/${nombre}`;
+        return res.redirect(301, destino + query);
+    });
 
     app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
 
@@ -1869,7 +1898,7 @@ function createApp(options = {}) {
         return res.json({ success: true });
     });
 
-    app.get('/panel.html', disableCaching, requireAuthentication, requireCuentaActiva(db), (req, res) => {
+    app.get('/panel', disableCaching, requireAuthentication, requireCuentaActiva(db), (req, res) => {
         res.sendFile(PRIVATE_PANEL_FILE);
     });
 
