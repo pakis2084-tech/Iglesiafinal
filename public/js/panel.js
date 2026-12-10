@@ -500,6 +500,7 @@ function renderEvents() {
         const imageCell = document.createElement('td');
         imageCell.className = 'ps-4';
         const image = document.createElement('img');
+        image.addEventListener('error', () => { image.src = placeholderImage; }, { once: true });
         image.src = event.imagen || placeholderImage;
         image.alt = event.titulo || 'Evento';
         image.className = 'rounded';
@@ -1586,7 +1587,7 @@ function handleFatalError(error) {
 }
 
 function redirectToLogin() {
-    window.location.replace('/admin.html');
+    window.location.replace('/admin');
 }
 
 function showFatalPanelMessage(message) {

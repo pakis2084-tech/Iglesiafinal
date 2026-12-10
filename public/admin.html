@@ -50,7 +50,7 @@
             try {
                 const session = await fetchJson('/api/session');
                 if (session && session.authenticated) {
-                    window.location.replace('/panel.html');
+                    window.location.replace('/panel');
                 }
             } catch (error) {
                 console.error('No se pudo verificar la sesion:', error);
@@ -81,7 +81,7 @@
                 });
 
                 if (data && data.success) {
-                    window.location.replace('/panel.html');
+                    window.location.replace('/panel');
                     return;
                 }
 
